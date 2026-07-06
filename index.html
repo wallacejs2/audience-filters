@@ -1,0 +1,1005 @@
+<!doctype html>
+<html lang="en" class="h-full">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CLI Tree Generator</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+              mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+              display: ['Space Grotesk', 'sans-serif'],
+            },
+          },
+        },
+      }
+    </script>
+
+    <style type="text/css">
+      /* CSS Custom Variables for live dynamic theme styling */
+      :root {
+        --tree-bg: #0f172a;          /* Default Slate 900 */
+        --tree-text: #f1f5f9;        /* Default Slate 100 */
+        --tree-line: #38bdf8;        /* Default Sky 400 */
+        --token-orange: #fb923c;     /* Default Orange 400 */
+        --token-cyan: #22d3ee;       /* Default Cyan 400 */
+      }
+
+      /* Scrollbar Styling */
+      ::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+      }
+      ::-webkit-scrollbar-track {
+        background: rgba(15, 23, 42, 0.4);
+      }
+      ::-webkit-scrollbar-thumb {
+        background: #475569;
+        border-radius: 4px;
+      }
+      ::-webkit-scrollbar-thumb:hover {
+        background: #64748b;
+      }
+
+      /* Focus styling for the main editor textarea */
+      #input-editor:focus {
+        outline: none;
+      }
+      
+      #raw-text-output:focus {
+        outline: none;
+      }
+    </style>
+  </head>
+  <body class="h-full bg-slate-950 text-slate-100 flex flex-col font-sans overflow-hidden select-none">
+
+    <!-- Top Navigation Header Bar -->
+    <header class="bg-slate-900 border-b border-slate-800 px-6 py-4 flex items-center justify-between shrink-0">
+      <div class="flex items-center space-x-3">
+        <div class="bg-gradient-to-tr from-sky-500 to-indigo-500 p-2 rounded-lg text-white shadow-lg">
+          <i data-lucide="network" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <h1 class="font-display font-bold text-xl tracking-tight bg-gradient-to-r from-sky-400 to-indigo-300 bg-clip-text text-transparent">
+            CLI Tree Generator
+          </h1>
+          <p class="text-xs text-slate-400 font-medium">Create clean ASCII & Unicode directory trees with instant local backup</p>
+        </div>
+      </div>
+
+      <!-- Quick Action Badges & Help -->
+      <div class="flex items-center space-x-3">
+        <!-- Auto-save notification pill -->
+        <span id="save-status-badge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-mono transition-all duration-300">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 mr-1.5 animate-pulse"></span>
+          Auto-saved locally
+        </span>
+        <button onclick="toggleHelpModal(true)" class="p-2 hover:bg-slate-800 rounded-lg text-slate-400 hover:text-slate-200 transition-colors cursor-pointer" title="How to use">
+          <i data-lucide="help-circle" class="w-5 h-5"></i>
+        </button>
+        <button onclick="toggleThemeDrawer(true)" class="p-2 hover:bg-slate-800 rounded-lg text-slate-400 hover:text-slate-200 transition-colors cursor-pointer" title="Theme Customizer">
+          <i data-lucide="palette" class="w-5 h-5"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Workspace Area -->
+    <main class="flex-1 flex flex-col md:flex-row overflow-hidden">
+      
+      <!-- LEFT PANEL: Text Editor Pane -->
+      <section class="w-full md:w-1/2 border-r border-slate-800 flex flex-col h-1/2 md:h-full bg-slate-900/40">
+        <!-- Editor Header -->
+        <div class="bg-slate-900/80 px-4 py-2.5 border-b border-slate-800 flex items-center justify-between text-xs shrink-0 font-medium">
+          <span class="text-slate-300 flex items-center gap-1.5 font-semibold">
+            <i data-lucide="file-edit" class="w-3.5 h-3.5 text-sky-400"></i>
+            1. INPUT TEXT HIERARCHY
+          </span>
+          <div class="flex items-center space-x-1.5">
+            <button onclick="loadSample('dealership')" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-sky-400 hover:text-sky-300 rounded transition-colors cursor-pointer flex items-center gap-1">
+              <i data-lucide="sparkles" class="w-3 h-3"></i> Dealership Sample
+            </button>
+            <button onclick="loadSample('simple')" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white rounded transition-colors cursor-pointer flex items-center gap-1">
+              <i data-lucide="folder" class="w-3 h-3"></i> Folder Sample
+            </button>
+            <button onclick="clearEditor()" class="px-2.5 py-1 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 hover:text-rose-300 rounded transition-colors cursor-pointer flex items-center gap-1" title="Clear Text">
+              <i data-lucide="trash-2" class="w-3 h-3"></i> Clear
+            </button>
+          </div>
+        </div>
+
+        <!-- Editor Container with Sync Line Numbers -->
+        <div class="flex-1 flex overflow-hidden font-mono text-sm relative">
+          <!-- Line Numbers Column -->
+          <div id="line-numbers" class="w-12 bg-slate-900/60 text-slate-500 text-right pr-3 pt-4 select-none border-r border-slate-800/50 overflow-hidden leading-6 font-mono text-xs">
+            <div>1</div>
+          </div>
+          <!-- Textarea Input Area -->
+          <textarea id="input-editor" class="flex-1 bg-transparent text-slate-200 p-4 pl-3 resize-none h-full overflow-y-auto leading-6 focus:ring-0 whitespace-pre font-mono" placeholder="Type or paste tab-spaced categories here...
+Example:
+Dealership Campaign
+	Component Type: Sales Banner
+		Field Label: Main Image
+			Input Type: Image URL
+			Accepted Values: JPG, PNG
+	Component Type: Featured Offers
+		Field Label: Primary Button" spellcheck="false"></textarea>
+        </div>
+
+        <!-- Left Pane Footer Status -->
+        <div class="bg-slate-900 px-4 py-2.5 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400 shrink-0 font-mono">
+          <div class="flex space-x-4">
+            <span id="stat-lines">Lines: 0</span>
+            <span id="stat-depth">Max Depth: 0</span>
+            <span id="stat-indent">Indent: Auto</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span id="save-timestamp-label" class="text-slate-400">Local save up to date</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT PANEL: Live Plain Text CLI Tree -->
+      <section class="w-full md:w-1/2 flex flex-col h-1/2 md:h-full bg-slate-950">
+        <!-- Preview Title Bar -->
+        <div class="bg-slate-900 px-4 border-b border-slate-800 flex items-center justify-between shrink-0 h-[45px]">
+          <span class="text-slate-300 flex items-center gap-1.5 font-semibold text-xs">
+            <i data-lucide="terminal" class="w-4 h-4 text-emerald-400"></i>
+            2. GENERATED PLAIN TEXT CLI TREE
+          </span>
+
+          <!-- Utility Bar Controls -->
+          <div class="flex items-center space-x-2">
+            <button onclick="copyToClipboard()" class="px-3 py-1 bg-sky-600 hover:bg-sky-500 text-white rounded text-xs font-semibold transition-colors cursor-pointer flex items-center gap-1" title="Copy text to clipboard">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy Output
+            </button>
+            <button onclick="downloadTreeFile()" class="px-3 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white rounded text-xs font-semibold transition-colors cursor-pointer flex items-center gap-1" title="Save tree as a local .txt file">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i> Save File
+            </button>
+          </div>
+        </div>
+
+        <!-- Custom Tree Settings Strip -->
+        <div class="bg-slate-900/60 px-4 py-2 border-b border-slate-800 flex flex-wrap items-center justify-between text-xs gap-3 shrink-0">
+          <!-- Left styling dropdown -->
+          <div class="flex items-center space-x-3 flex-wrap gap-2">
+            <div class="flex items-center space-x-1.5">
+              <span class="text-slate-400 font-medium">Connector Style:</span>
+              <select id="line-style-select" onchange="handleOptionChange()" class="bg-slate-950 border border-slate-800 rounded px-2 py-1 text-xs text-slate-200 focus:outline-none focus:border-sky-500 cursor-pointer font-mono">
+                <option value="unicode">Unicode Classic (│ ├── └──)</option>
+                <option value="ascii">ASCII Classic (| |-- +--)</option>
+                <option value="unicodeCompact">Unicode Compact (│ ├─ └─)</option>
+                <option value="asciiCompact">ASCII Compact (| |- +-)</option>
+                <option value="doubleLine">Double Line Retro (║ ╠══ ╚══)</option>
+                <option value="spaces">Spaces Only (Indented list)</option>
+              </select>
+            </div>
+          </div>
+          
+          <!-- Right side modifier checkmarks -->
+          <div class="flex items-center space-x-4 flex-wrap gap-2">
+            <label class="flex items-center space-x-1.5 text-slate-400 cursor-pointer select-none">
+              <input type="checkbox" id="chk-add-slashes" onchange="handleOptionChange()" class="rounded border-slate-700 bg-slate-950 text-sky-500 focus:ring-0 focus:ring-offset-0 cursor-pointer" />
+              <span>Folder slashes (/)</span>
+            </label>
+            <label class="flex items-center space-x-1.5 text-slate-400 cursor-pointer select-none">
+              <input type="checkbox" id="chk-use-emojis" onchange="handleOptionChange()" class="rounded border-slate-700 bg-slate-950 text-sky-500 focus:ring-0 focus:ring-offset-0 cursor-pointer" />
+              <span>Use folder/file icons</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Font sizing & render time metrics -->
+        <div class="bg-slate-900/30 px-4 py-1.5 border-b border-slate-800/40 flex items-center justify-between text-[11px] text-slate-400 shrink-0">
+          <div class="flex items-center space-x-2">
+            <span>Font Size:</span>
+            <input type="range" id="font-size-slider" min="11" max="22" value="13" class="w-20 accent-sky-500 cursor-pointer h-1 bg-slate-800 rounded-lg appearance-none">
+            <span id="font-size-val" class="text-slate-300 font-mono">13px</span>
+          </div>
+          <div class="flex items-center space-x-3">
+            <span id="render-time">Rendered in 0ms</span>
+          </div>
+        </div>
+
+        <!-- Realtime Plain Text Display Canvas Container -->
+        <div class="flex-1 p-4 bg-slate-950 flex flex-col overflow-hidden">
+          <textarea id="raw-text-output" readonly class="w-full h-full bg-slate-950 text-slate-300 font-mono leading-relaxed p-4 rounded-lg border border-slate-800/80 focus:outline-none resize-none overflow-auto whitespace-pre select-text cursor-text transition-all duration-150" style="font-size: 13px;" placeholder="Generated plain text CLI tree appears here..."></textarea>
+        </div>
+
+        <!-- Interactive Right Pane Footer Status -->
+        <div class="bg-slate-900 px-4 py-2 border-t border-slate-800 flex items-center justify-between text-xs text-slate-500 shrink-0 font-mono">
+          <span class="text-slate-400 font-semibold" id="current-theme-display">Theme: Notepad++ Dark Default</span>
+          <div class="flex items-center gap-1 text-[11px]">
+            <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-400"></i>
+            <span>No Server Required — 100% Client-Side & Private</span>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- FLOATING THEME DRAWER (Right Side Panel) -->
+    <div id="theme-drawer" class="fixed inset-y-0 right-0 w-80 bg-slate-900 border-l border-slate-800 shadow-2xl z-50 transform translate-x-full transition-transform duration-300 ease-in-out flex flex-col">
+      <!-- Drawer Header -->
+      <div class="p-4 border-b border-slate-800 flex items-center justify-between bg-slate-950/40">
+        <h3 class="font-display font-bold text-md text-sky-400 flex items-center gap-1.5">
+          <i data-lucide="palette" class="w-4 h-4"></i>
+          IDE Theme Customizer
+        </h3>
+        <button onclick="toggleThemeDrawer(false)" class="p-1 hover:bg-slate-800 rounded text-slate-400 hover:text-white transition-colors cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Drawer Content -->
+      <div class="p-6 flex-1 overflow-y-auto space-y-6">
+        <!-- Theme Presets Select -->
+        <div class="space-y-2">
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-400">Theme Presets</label>
+          <select id="theme-preset-select" onchange="changeThemePreset(this.value)" class="w-full bg-slate-950 border border-slate-800 rounded-md p-2 text-sm text-slate-200 focus:outline-none focus:border-sky-500 cursor-pointer">
+            <option value="npp-dark">Notepad++ Dark Default</option>
+            <option value="npp-light">Notepad++ Classic Light</option>
+            <option value="monokai">Monokai Retro</option>
+            <option value="dracula">Dracula Vampire</option>
+            <option value="nord">Nord Arctic Frost</option>
+          </select>
+        </div>
+
+        <div class="border-t border-slate-800 my-4"></div>
+
+        <!-- Custom Color Fine-Tuning -->
+        <div class="space-y-4">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">Custom Dynamic Colors</h4>
+          
+          <!-- Background Color -->
+          <div class="flex items-center justify-between text-xs">
+            <span class="text-slate-300">Background Color</span>
+            <div class="flex items-center space-x-2">
+              <input type="color" id="picker-bg" onchange="updateCustomColors()" class="w-8 h-8 rounded border-0 bg-transparent cursor-pointer">
+              <span id="hex-bg" class="font-mono text-slate-400 uppercase">#0F172A</span>
+            </div>
+          </div>
+
+          <!-- Base Text Color -->
+          <div class="flex items-center justify-between text-xs">
+            <span class="text-slate-300">Base Text Color</span>
+            <div class="flex items-center space-x-2">
+              <input type="color" id="picker-text" onchange="updateCustomColors()" class="w-8 h-8 rounded border-0 bg-transparent cursor-pointer">
+              <span id="hex-text" class="font-mono text-slate-400 uppercase">#F1F5F9</span>
+            </div>
+          </div>
+
+          <!-- Tree Lines Color -->
+          <div class="flex items-center justify-between text-xs">
+            <span class="text-slate-300">Tree Lines Color</span>
+            <div class="flex items-center space-x-2">
+              <input type="color" id="picker-lines" onchange="updateCustomColors()" class="w-8 h-8 rounded border-0 bg-transparent cursor-pointer">
+              <span id="hex-lines" class="font-mono text-slate-400 uppercase">#38BDF8</span>
+            </div>
+          </div>
+
+          <!-- Token Orange Color -->
+          <div class="flex items-center justify-between text-xs">
+            <span class="text-slate-300">Orange Tokens</span>
+            <div class="flex items-center space-x-2">
+              <input type="color" id="picker-orange" onchange="updateCustomColors()" class="w-8 h-8 rounded border-0 bg-transparent cursor-pointer">
+              <span id="hex-orange" class="font-mono text-slate-400 uppercase">#FB923C</span>
+            </div>
+          </div>
+
+          <!-- Token Cyan Color -->
+          <div class="flex items-center justify-between text-xs">
+            <span class="text-slate-300">Cyan Tokens</span>
+            <div class="flex items-center space-x-2">
+              <input type="color" id="picker-cyan" onchange="updateCustomColors()" class="w-8 h-8 rounded border-0 bg-transparent cursor-pointer">
+              <span id="hex-cyan" class="font-mono text-slate-400 uppercase">#22D3EE</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Reset button -->
+      <div class="p-4 border-t border-slate-800 bg-slate-950/40">
+        <button onclick="resetColors()" class="w-full py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white rounded-md text-xs font-semibold transition-colors cursor-pointer">
+          Reset to Theme Defaults
+        </button>
+      </div>
+    </div>
+
+    <!-- OVERLAY BACKGROUND (Theme Drawer & Modal) -->
+    <div id="overlay" onclick="closeAllDrawersAndModals()" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-40 hidden transition-opacity duration-300 opacity-0"></div>
+
+    <!-- HELP / HOW TO USE MODAL -->
+    <div id="help-modal" class="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-11/12 max-w-lg bg-slate-900 border border-slate-800 rounded-xl shadow-2xl z-50 hidden transition-all duration-300 opacity-0 scale-95 p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h3 class="font-display font-bold text-lg text-sky-400 flex items-center gap-1.5">
+          <i data-lucide="help-circle" class="w-5 h-5"></i>
+          How to Use CLI Tree Generator
+        </h3>
+        <button onclick="toggleHelpModal(false)" class="p-1 hover:bg-slate-800 rounded text-slate-400 hover:text-white transition-colors cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      
+      <div class="space-y-3 text-sm text-slate-300 leading-relaxed">
+        <p>This streamlined utility converts any indented hierarchy list directly into a beautiful directory structure that you can copy to your documentations, README files, or email guides.</p>
+        
+        <h4 class="font-bold text-slate-200 text-xs uppercase tracking-wider mt-4">Getting Started:</h4>
+        <ol class="list-decimal list-inside space-y-1 text-xs text-slate-300">
+          <li>Type or paste your category hierarchy into the <span class="font-semibold text-slate-100">Left Editor Pane</span>.</li>
+          <li>Ensure indention reflects folder depth. You can press <kbd class="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-700 font-mono text-sky-400">Tab</kbd> directly inside the editor to indent items.</li>
+          <li>The <span class="font-semibold text-slate-100">Right Output Canvas</span> will dynamically draw the plain text CLI tree.</li>
+          <li>Customize the connector line graphics (e.g. ASCII vs Unicode styles), add folder slashes, or prepend file emojis directly from the configuration strip.</li>
+          <li>Download the result instantly as a `.txt` file using the <span class="font-semibold text-slate-100">Save File</span> button, or copy the whole tree to your clipboard using <span class="font-semibold text-slate-100">Copy Output</span>.</li>
+        </ol>
+
+        <h4 class="font-bold text-slate-200 text-xs uppercase tracking-wider mt-4">Local Auto-Backup:</h4>
+        <p class="text-xs">Your draft and customized settings are **automatically saved locally** inside your web browser. If you refresh the browser or close the tab, your text is preserved instantly.</p>
+      </div>
+
+      <div class="pt-2 flex justify-end">
+        <button onclick="toggleHelpModal(false)" class="px-4 py-2 bg-sky-600 hover:bg-sky-500 text-white rounded-lg text-xs font-semibold transition-colors cursor-pointer">
+          Let's Go!
+        </button>
+      </div>
+    </div>
+
+    <!-- Notification Toast -->
+    <div id="toast" class="fixed bottom-6 right-6 px-4 py-3 bg-slate-800 border border-slate-700 rounded-lg shadow-xl z-50 text-xs text-slate-200 font-medium translate-y-12 opacity-0 transition-all duration-300 flex items-center space-x-2">
+      <i data-lucide="check-circle" class="w-4 h-4 text-emerald-400"></i>
+      <span id="toast-message">Copied to Clipboard!</span>
+    </div>
+
+    <!-- MAIN JAVASCRIPT LOGIC -->
+    <script type="text/javascript">
+      // Theme Preset Color Specifications
+      const THEME_PRESETS = {
+        'npp-dark': {
+          name: 'Notepad++ Dark Default',
+          bg: '#0f172a',
+          text: '#f1f5f9',
+          line: '#38bdf8',
+          orange: '#fb923c',
+          cyan: '#22d3ee'
+        },
+        'npp-light': {
+          name: 'Notepad++ Classic Light',
+          bg: '#f8fafc',
+          text: '#0f172a',
+          line: '#64748b',
+          orange: '#ea580c',
+          cyan: '#0891b2'
+        },
+        'monokai': {
+          name: 'Monokai Retro',
+          bg: '#1e1e1e',
+          text: '#f8f8f2',
+          line: '#e6db74',
+          orange: '#f92672',
+          cyan: '#a6e22e'
+        },
+        'dracula': {
+          name: 'Dracula Vampire',
+          bg: '#282a36',
+          text: '#f8f8f2',
+          line: '#bd93f9',
+          orange: '#ffb86c',
+          cyan: '#8be9fd'
+        },
+        'nord': {
+          name: 'Nord Arctic Frost',
+          bg: '#2e3440',
+          text: '#d8dee9',
+          line: '#81a1c1',
+          orange: '#d08770',
+          cyan: '#8fbcbb'
+        }
+      };
+
+      // Built-in tree rendering style templates
+      const LINE_STYLES = {
+        unicode: {
+          vertical: '│   ',
+          branch: '├── ',
+          last: '└── '
+        },
+        ascii: {
+          vertical: '|   ',
+          branch: '|-- ',
+          last: '+-- '
+        },
+        unicodeCompact: {
+          vertical: '│  ',
+          branch: '├─ ',
+          last: '└─ '
+        },
+        asciiCompact: {
+          vertical: '|  ',
+          branch: '|- ',
+          last: '+- '
+        },
+        doubleLine: {
+          vertical: '║   ',
+          branch: '╠══ ',
+          last: '╚══ '
+        },
+        spaces: {
+          vertical: '    ',
+          branch: '    ',
+          last: '    '
+        }
+      };
+
+      // Current State Variable Defaults
+      let activeThemeKey = 'npp-dark';
+      let parsedTreeRoot = null;
+
+      // Sample Data Trees
+      const SAMPLES = {
+        dealership: `Dealership Email Campaign
+	Component Type: Sales Banner
+		Field Label: Main Image
+			Input Type: Image URL
+			Accepted Values: JPG, PNG under 2MB
+			Example: https://images.dealership.com/banner.jpg
+			Description: High resolution banner image showing current lease promotions.
+		Field Label: Headline
+			Input Type: Text Field
+			Accepted Values: Plain text up to 80 chars
+			Example: Drive Home Today in a New SUV!
+	Component Type: Featured Offers
+		Field Label: Inventory Selection
+			Input Type: Multi-Select Dropdown
+			Accepted Values: New Inventory, Certified CPO
+		Field Label: Highlighted Vehicle
+			Component Type: Offer Card
+				Field Label: Vehicle Title
+					Input Type: Text Input
+					Example: 2026 SUV AWD Premium
+				Field Label: Monthly Payment
+					Input Type: Numeric Input
+					Example: 399.00
+				Field Label: Terms and Conditions
+					Input Type: Rich Text Editor
+	Component Type: Call to Action Row
+		Field Label: Primary Button
+			Input Type: Button Component
+			Accepted Values: Action URL
+			Example: https://dealership.com/schedule-test-drive`,
+
+        simple: `Automotive Categories
+	Sedan Inventory
+		Compact
+		Midsize
+		Full-Size
+	SUV Inventory
+		Component Type: Full Size Off-Road
+			Field Label: Model Code
+				Input Type: String Selection
+				Accepted Values: AWD, 4WD
+				Example: Tahoe Z71
+		Crossover SUV
+	Electric Vehicles
+		Battery Electric
+		Plug-In Hybrid`
+      };
+
+      // TreeNode Class Constructor
+      class TreeNode {
+        constructor(text, level) {
+          this.text = text;
+          this.level = level;
+          this.children = [];
+          this.parent = null;
+          this.id = 'node_' + Math.random().toString(36).substring(2, 11);
+        }
+      }
+
+      // App Initialization on DOM Load
+      window.addEventListener('DOMContentLoaded', () => {
+        // Initialize Lucide Icons
+        lucide.createIcons();
+
+        // Bind Textarea Events
+        const editor = document.getElementById('input-editor');
+        editor.addEventListener('input', handleEditorInput);
+        editor.addEventListener('scroll', handleEditorScroll);
+        editor.addEventListener('keydown', handleEditorKeydown);
+
+        // Bind Font Size Slider
+        const slider = document.getElementById('font-size-slider');
+        slider.addEventListener('input', (e) => {
+          const px = e.target.value;
+          document.getElementById('font-size-val').textContent = px + 'px';
+          document.getElementById('raw-text-output').style.fontSize = px + 'px';
+          localStorage.setItem('cli_tree_saved_font_size', px);
+        });
+
+        // Restore State from Local Storage (if present)
+        restoreSavedState();
+
+        // Load Default Sample Data if Local Storage is empty
+        if (!editor.value.trim()) {
+          editor.value = SAMPLES.dealership;
+        }
+        
+        handleEditorInput(false); // Process initial tree without showing loaded toast
+
+        // Ensure lucide renders correctly inside updated layout
+        lucide.createIcons();
+      });
+
+      // Restore settings and text from localStorage
+      function restoreSavedState() {
+        const savedInput = localStorage.getItem('cli_tree_saved_input');
+        if (savedInput !== null) {
+          document.getElementById('input-editor').value = savedInput;
+          showToast("Restored your last saved hierarchy draft!");
+        }
+
+        const savedLineStyle = localStorage.getItem('cli_tree_saved_line_style');
+        if (savedLineStyle) {
+          document.getElementById('line-style-select').value = savedLineStyle;
+        }
+
+        const savedAddSlashes = localStorage.getItem('cli_tree_saved_add_slashes');
+        if (savedAddSlashes !== null) {
+          document.getElementById('chk-add-slashes').checked = (savedAddSlashes === 'true');
+        }
+
+        const savedUseEmojis = localStorage.getItem('cli_tree_saved_use_emojis');
+        if (savedUseEmojis !== null) {
+          document.getElementById('chk-use-emojis').checked = (savedUseEmojis === 'true');
+        }
+
+        const savedFontSize = localStorage.getItem('cli_tree_saved_font_size');
+        if (savedFontSize) {
+          document.getElementById('font-size-slider').value = savedFontSize;
+          document.getElementById('font-size-val').textContent = savedFontSize + 'px';
+          document.getElementById('raw-text-output').style.fontSize = savedFontSize + 'px';
+        }
+
+        const savedTheme = localStorage.getItem('cli_tree_saved_theme') || 'npp-dark';
+        changeThemePreset(savedTheme);
+      }
+
+      // Tab Key Support in Textarea
+      function handleEditorKeydown(e) {
+        if (e.key === 'Tab') {
+          e.preventDefault();
+          const start = this.selectionStart;
+          const end = this.selectionEnd;
+          const value = this.value;
+
+          // Insert real Tab tab character
+          this.value = value.substring(0, start) + '\t' + value.substring(end);
+          this.selectionStart = this.selectionEnd = start + 1;
+          
+          handleEditorInput();
+        }
+      }
+
+      // Keep Line Numbers in Sync on Scroll
+      function handleEditorScroll() {
+        const lineNumbers = document.getElementById('line-numbers');
+        lineNumbers.scrollTop = this.scrollTop;
+      }
+
+      // Editor input change processor
+      function handleEditorInput(shouldTriggerSaveNotification = true) {
+        const editor = document.getElementById('input-editor');
+        const text = editor.value;
+
+        // Save immediately to local storage
+        localStorage.setItem('cli_tree_saved_input', text);
+        
+        // Show status indicator
+        const badge = document.getElementById('save-status-badge');
+        badge.classList.remove('bg-emerald-500/10', 'text-emerald-400', 'border-emerald-500/20');
+        badge.classList.add('bg-amber-500/10', 'text-amber-400', 'border-amber-500/20');
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400 mr-1.5 animate-bounce"></span>Saving...`;
+
+        const timeLabel = document.getElementById('save-timestamp-label');
+        timeLabel.textContent = "Saving draft...";
+
+        // Debounce or immediate visual completion
+        setTimeout(() => {
+          badge.classList.remove('bg-amber-500/10', 'text-amber-400', 'border-amber-500/20');
+          badge.classList.add('bg-emerald-500/10', 'text-emerald-400', 'border-emerald-500/20');
+          badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 mr-1.5 animate-pulse"></span>Auto-saved locally`;
+          
+          const now = new Date();
+          const hours = String(now.getHours()).padStart(2, '0');
+          const minutes = String(now.getMinutes()).padStart(2, '0');
+          const seconds = String(now.getSeconds()).padStart(2, '0');
+          timeLabel.textContent = `Auto-saved at ${hours}:${minutes}:${seconds}`;
+        }, 300);
+
+        // 1. Update line numbers column count
+        const lines = text.split('\n');
+        const numCol = document.getElementById('line-numbers');
+        const lineCount = lines.length;
+        let numbersHtml = '';
+        for (let i = 1; i <= lineCount; i++) {
+          numbersHtml += `<div>${i}</div>`;
+        }
+        numCol.innerHTML = numbersHtml;
+
+        // 2. Refresh tree data structures
+        const startTime = performance.now();
+        parsedTreeRoot = parseTabHierarchy(lines);
+        const endTime = performance.now();
+
+        // 3. Update plain text viewport
+        updateOutputViewport();
+
+        // 4. Update Stats Bar
+        document.getElementById('stat-lines').textContent = `Lines: ${lineCount}`;
+        const maxDepth = getTreeMaxDepth(parsedTreeRoot);
+        document.getElementById('stat-depth').textContent = `Max Depth: ${maxDepth}`;
+        
+        // Detect Indentation type
+        const hasTabs = text.includes('\t');
+        const hasLeadingSpaces = text.match(/^\s+/m) && !hasTabs;
+        const indentStr = hasTabs ? 'Tabs' : (hasLeadingSpaces ? 'Spaces' : 'Auto');
+        document.getElementById('stat-indent').textContent = `Indent: ${indentStr}`;
+
+        // Render time
+        const duration = (endTime - startTime).toFixed(1);
+        document.getElementById('render-time').textContent = `Rendered in ${duration}ms`;
+      }
+
+      // Handle any checkbox or style changes and persist them
+      function handleOptionChange() {
+        const styleSelect = document.getElementById('line-style-select').value;
+        const addSlashes = document.getElementById('chk-add-slashes').checked;
+        const useEmojis = document.getElementById('chk-use-emojis').checked;
+
+        localStorage.setItem('cli_tree_saved_line_style', styleSelect);
+        localStorage.setItem('cli_tree_saved_add_slashes', addSlashes);
+        localStorage.setItem('cli_tree_saved_use_emojis', useEmojis);
+
+        updateOutputViewport();
+      }
+
+      // Clear editor utility
+      function clearEditor() {
+        const editor = document.getElementById('input-editor');
+        editor.value = '';
+        editor.focus();
+        handleEditorInput();
+        showToast("Editor cleared!");
+      }
+
+      // Sample Loader
+      function loadSample(key) {
+        if (SAMPLES[key]) {
+          document.getElementById('input-editor').value = SAMPLES[key];
+          handleEditorInput();
+          showToast(`Loaded ${key === 'dealership' ? 'Automotive Dealership' : 'Folder Hierarchy'} Sample!`);
+        }
+      }
+
+      // Detect spacing level width (typically 2 or 4)
+      function detectSpacingSize(lines) {
+        for (const line of lines) {
+          const match = line.match(/^( +)/);
+          if (match && match[1].length > 0) {
+            return match[1].length;
+          }
+        }
+        return 4; // Default to 4 fallback
+      }
+
+      // Parse text lines into an object-oriented TreeNode tree structure
+      function parseTabHierarchy(lines) {
+        const root = new TreeNode('Virtual Root', -1);
+        const activeNodes = { [-1]: root };
+        const indentSize = detectSpacingSize(lines);
+
+        lines.forEach(line => {
+          if (line.trim() === '') return;
+
+          // Compute indents
+          let level = 0;
+          let text = line;
+
+          const tabMatch = line.match(/^(\t+)(.*)$/);
+          if (tabMatch) {
+            level = tabMatch[1].length;
+            text = tabMatch[2];
+          } else {
+            const spaceMatch = line.match(/^( +)(.*)$/);
+            if (spaceMatch) {
+              level = Math.floor(spaceMatch[1].length / indentSize);
+              text = spaceMatch[2];
+            }
+          }
+
+          const node = new TreeNode(text, level);
+
+          // Find the appropriate parent for this level
+          let parentLevel = level - 1;
+          while (parentLevel >= -1 && !activeNodes[parentLevel]) {
+            parentLevel--;
+          }
+
+          const parent = activeNodes[parentLevel] || root;
+          node.parent = parent;
+          parent.children.push(node);
+
+          // Update active nodes map
+          activeNodes[level] = node;
+
+          // Clear any active nodes at deeper levels
+          for (let l = level + 1; activeNodes[l]; l++) {
+            delete activeNodes[l];
+          }
+        });
+
+        return root;
+      }
+
+      // Compute max depth of parsed tree
+      function getTreeMaxDepth(node) {
+        if (node.children.length === 0) {
+          return Math.max(0, node.level);
+        }
+        let max = 0;
+        node.children.forEach(c => {
+          max = Math.max(max, getTreeMaxDepth(c));
+        });
+        return max;
+      }
+
+      // Update output viewport with generated plain text CLI tree
+      function updateOutputViewport() {
+        if (!parsedTreeRoot) return;
+        const rawTextOutput = document.getElementById('raw-text-output');
+        rawTextOutput.value = generatePlainCLITreeText(parsedTreeRoot);
+      }
+
+      // Generate Raw CLI Plain Text Tree Output
+      function generatePlainCLITreeText(rootNode) {
+        const lineStyleKey = document.getElementById('line-style-select').value;
+        const addSlashes = document.getElementById('chk-add-slashes').checked;
+        const useEmojis = document.getElementById('chk-use-emojis').checked;
+
+        const style = LINE_STYLES[lineStyleKey] || LINE_STYLES.unicode;
+        let output = '';
+
+        function traverse(node, isLast = true, ancestorsLast = []) {
+          if (node.level >= 0) {
+            let linePrefix = '';
+            for (let i = 0; i < ancestorsLast.length - 1; i++) {
+              linePrefix += ancestorsLast[i] ? '    ' : style.vertical;
+            }
+            
+            const isLastNode = ancestorsLast[ancestorsLast.length - 1];
+            const branch = isLastNode ? style.last : style.branch;
+            
+            // Level 0 nodes render without prefix branches in clean layouts
+            const prefix = node.level === 0 ? '' : (linePrefix + branch);
+            
+            const hasChildren = node.children.length > 0;
+            let text = node.text;
+
+            // Add leading emoji visual identifier if checked
+            if (useEmojis) {
+              text = (hasChildren ? '📁 ' : '📄 ') + text;
+            }
+
+            // Append trailing slash to directory-like nodes if checked
+            if (addSlashes && hasChildren && !text.endsWith('/')) {
+              text += '/';
+            }
+
+            output += prefix + text + '\n';
+          }
+
+          node.children.forEach((child, index) => {
+            const isChildLast = index === node.children.length - 1;
+            const nextAncestors = node.level === -1 ? [isChildLast] : [...ancestorsLast, isChildLast];
+            traverse(child, isChildLast, nextAncestors);
+          });
+        }
+
+        traverse(rootNode);
+        return output;
+      }
+
+      // Copy plain text content to Clipboard
+      function copyToClipboard() {
+        const textToCopy = generatePlainCLITreeText(parsedTreeRoot);
+
+        if (!textToCopy.trim()) {
+          showToast("Tree is empty, type something first!");
+          return;
+        }
+
+        navigator.clipboard.writeText(textToCopy).then(() => {
+          showToast("CLI tree copied to clipboard!");
+        }).catch(err => {
+          console.error('Could not copy text: ', err);
+          showToast("Failed to copy automatically. Please copy manually.");
+        });
+      }
+
+      // Download Tree text as .txt file attachment
+      // Fully client-side save feature
+      function downloadTreeFile() {
+        const textContent = generatePlainCLITreeText(parsedTreeRoot);
+        
+        if (!textContent.trim()) {
+          showToast("Tree is empty! Enter a hierarchy to download.");
+          return;
+        }
+
+        const blob = new Blob([textContent], { type: 'text/plain;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        
+        const link = document.createElement("a");
+        link.setAttribute("href", url);
+        link.setAttribute("download", "cli_hierarchy_tree.txt");
+        link.style.visibility = 'hidden';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        showToast("Saved 'cli_hierarchy_tree.txt' to your local disk!");
+      }
+
+      // Toast Notification System
+      function showToast(message) {
+        const toast = document.getElementById('toast');
+        const msg = document.getElementById('toast-message');
+        msg.textContent = message;
+        
+        toast.classList.remove('translate-y-12', 'opacity-0');
+        toast.classList.add('translate-y-0', 'opacity-100');
+
+        setTimeout(() => {
+          toast.classList.remove('translate-y-0', 'opacity-100');
+          toast.classList.add('translate-y-12', 'opacity-0');
+        }, 2800);
+      }
+
+      // Toggle Theme Settings Panel Drawer
+      function toggleThemeDrawer(isOpen) {
+        const drawer = document.getElementById('theme-drawer');
+        const overlay = document.getElementById('overlay');
+        
+        if (isOpen) {
+          overlay.classList.remove('hidden');
+          setTimeout(() => {
+            overlay.classList.add('opacity-100');
+            drawer.classList.remove('translate-x-full');
+          }, 10);
+        } else {
+          drawer.classList.add('translate-x-full');
+          overlay.classList.remove('opacity-100');
+          setTimeout(() => {
+            overlay.classList.add('hidden');
+          }, 300);
+        }
+      }
+
+      // Toggle Help Info Modal Dialog
+      // Accessible overlay layout
+      function toggleHelpModal(isOpen) {
+        const modal = document.getElementById('help-modal');
+        const overlay = document.getElementById('overlay');
+
+        if (isOpen) {
+          overlay.classList.remove('hidden');
+          modal.classList.remove('hidden');
+          setTimeout(() => {
+            overlay.classList.add('opacity-100');
+            modal.classList.remove('opacity-0', 'scale-95');
+            modal.classList.add('opacity-100', 'scale-100');
+          }, 10);
+        } else {
+          modal.classList.remove('opacity-100', 'scale-100');
+          modal.classList.add('opacity-0', 'scale-95');
+          overlay.classList.remove('opacity-100');
+          setTimeout(() => {
+            modal.classList.add('hidden');
+            overlay.classList.add('hidden');
+          }, 300);
+        }
+      }
+
+      // Helper to close everything on overlay background click
+      function closeAllDrawersAndModals() {
+        toggleThemeDrawer(false);
+        toggleHelpModal(false);
+      }
+
+      // Apply theme specifications on variables and save selection
+      function changeThemePreset(key) {
+        if (!THEME_PRESETS[key]) return;
+        activeThemeKey = key;
+        const theme = THEME_PRESETS[key];
+
+        localStorage.setItem('cli_tree_saved_theme', key);
+
+        // Update Theme picker UI inputs
+        document.getElementById('theme-preset-select').value = key;
+        document.getElementById('picker-bg').value = theme.bg;
+        document.getElementById('picker-text').value = theme.text;
+        document.getElementById('picker-lines').value = theme.line;
+        document.getElementById('picker-orange').value = theme.orange;
+        document.getElementById('picker-cyan').value = theme.cyan;
+
+        // Update hexadecimal readout labels
+        document.getElementById('hex-bg').textContent = theme.bg;
+        document.getElementById('hex-text').textContent = theme.text;
+        document.getElementById('hex-lines').textContent = theme.line;
+        document.getElementById('hex-orange').textContent = theme.orange;
+        document.getElementById('hex-cyan').textContent = theme.cyan;
+
+        // Apply style property changes dynamically
+        applyThemeStyles(theme.bg, theme.text, theme.line, theme.orange, theme.cyan);
+        
+        // Update Footer Label
+        document.getElementById('current-theme-display').textContent = `Theme: ${theme.name}`;
+      }
+
+      // Apply dynamic colors to the visual viewport element root variables
+      function applyThemeStyles(bg, text, line, orange, cyan) {
+        const root = document.documentElement;
+        root.style.setProperty('--tree-bg', bg);
+        root.style.setProperty('--tree-text', text);
+        root.style.setProperty('--tree-line', line);
+        root.style.setProperty('--token-orange', orange);
+        root.style.setProperty('--token-cyan', cyan);
+
+        // Customize viewport containers directly to reflect colors
+        const rawTextOutput = document.getElementById('raw-text-output');
+        rawTextOutput.style.backgroundColor = bg;
+        rawTextOutput.style.color = text;
+        rawTextOutput.style.borderColor = line + '40';
+      }
+
+      // Custom Color Picker input changes
+      function updateCustomColors() {
+        const bg = document.getElementById('picker-bg').value;
+        const text = document.getElementById('picker-text').value;
+        const line = document.getElementById('picker-lines').value;
+        const orange = document.getElementById('picker-orange').value;
+        const cyan = document.getElementById('picker-cyan').value;
+
+        // Update labels
+        document.getElementById('hex-bg').textContent = bg;
+        document.getElementById('hex-text').textContent = text;
+        document.getElementById('hex-lines').textContent = line;
+        document.getElementById('hex-orange').textContent = orange;
+        document.getElementById('hex-cyan').textContent = cyan;
+
+        // Apply colors
+        applyThemeStyles(bg, text, line, orange, cyan);
+        document.getElementById('current-theme-display').textContent = `Theme: Custom Sandbox Preset`;
+      }
+
+      // Reset colors to default preset specs
+      function resetColors() {
+        changeThemePreset(activeThemeKey);
+        showToast("Reset colors to theme defaults!");
+      }
+    </script>
+  </body>
+</html>

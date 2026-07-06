@@ -1,0 +1,6 @@
+{
+  "name": "CLI Tree Generator",
+  "description": "Convert tab-spaced text hierarchies into interactive, stylized CLI trees mimicking IDE themes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
